@@ -28,23 +28,22 @@ do not cover — see blockers.
 | 17 | White labeling | waiting on owner/provider | Needs a signed partner agreement + content rights. Next: owner signs agreement; then tenant branding/isolation config. Outreach draft in `docs/outreach-drafts.md` (not sent). |
 | 18 | API licensing | implemented + verified staging | `/api/v1/compare`, `/api/v1/export` with Bearer keys (hashed at rest), scopes, daily quotas, dedup usage events; docs at `/api/openapi.json`. Data-licensing terms for resale still need owner/legal review before commercial licensing. |
 
-## Deployment / repo blockers
+## Deployment / repo status
 
-- GitHub PR: assigned repo `github.com/zotaalexers1-collab/seatreveal` does not exist
-  (404; account has 0 repos; our gh token is `zotaalexis1-art`). Work is committed
-  locally in `D:\AI-Workbench-Ultra\work\seatreveal` on branch `monetization`.
-  Next: owner creates the repo and grants access, or authorizes creating it under
-  `zotaalexis1-art`; then push + open PR.
-- Production deploy: live site is served from the Cloudflare account owning
-  subdomain `zotaalexers1`; our wrangler token only covers account
-  `112b05f8…` (subdomain `zotaalexis1`). Next: owner grants API/wrangler access to
-  that account or runs `npm run build && wrangler deploy --config wrangler.jsonc`
-  from the established workflow. A stale `seatreveal` script exists in our account
-  (subdomain disabled) bound to the same D1.
-- Staging: `seatreveal-staging` worker deployed to
-  https://seatreveal-staging.zotaalexis1.workers.dev/ (D1 database limit reached, so
-  staging shares the app-scoped tables in D1 `45f202d8…`; all new tables are
-  prefixed/multi-tenant by design).
+- PR: https://github.com/zotaalexis1-art/seatreveal/pull/1 (`monetization` → `master`).
+  The assigned repo `zotaalexers1-collab/seatreveal` does not exist (404, 0 repos);
+  repo created under `zotaalexis1-art` instead. Next: owner transfers the repo to
+  `zotaalexers1-collab/seatreveal` if that account should own it.
+- Live in our account: https://seatreveal.zotaalexis1.workers.dev/ deployed
+  (version b4f6ed2e-6aa5-40ec-9439-0e1f3abd6534) and verified (31/31 Playwright,
+  full API smoke, guest 429, export 402, webhook 503-inactive).
+- Original live URL https://seatreveal.zotaalexers1.workers.dev/ is served by a
+  different Cloudflare account (subdomain `zotaalexers1`) that our wrangler token
+  cannot access. Next: owner grants API access to that account or deploys from the
+  established workflow there.
+- Staging: https://seatreveal-staging.zotaalexis1.workers.dev/ (D1 database limit
+  reached on the free plan, so staging shares the app-scoped tables in D1
+  `45f202d8…`; all monetization tables are additive and app-prefixed).
 
 ## Test evidence
 
@@ -60,3 +59,15 @@ do not cover — see blockers.
 - Staging API smoke: `/api/plans`, `/api/me`, `/api/export` (402/422/200 + no
   barcode leak), `/api/report` (201 + duplicate), `/api/v1/compare` (401/200/409/
   429 quota), `/paddle/webhook` 503 without secret, guest uses 3→429.
+- Paddle webhook end-to-end on staging with a temporary TEST secret (removed
+  afterwards, endpoint back to 503): valid signature → 200 + 10 credits granted,
+  replay → `duplicate:true`, tampered → 401 `bad_signature`, stale → 401
+  `stale_timestamp`.
+- Same smoke + 31/31 Playwright repeated against the deployed
+  https://seatreveal.zotaalexis1.workers.dev/.
+- Paddle webhook end-to-end on staging with a temporary TEST secret (removed
+  afterwards, endpoint back to 503): valid signature → 200 + 10 credits granted,
+  replay → `duplicate:true`, tampered → 401 `bad_signature`, stale → 401
+  `stale_timestamp`.
+- Same smoke + 31/31 Playwright repeated against the deployed
+  https://seatreveal.zotaalexis1.workers.dev/.

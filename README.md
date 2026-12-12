@@ -5,8 +5,10 @@ sightline disclosures, and compare two tickets by price and view. Runs as a
 single Cloudflare Worker that serves embedded static assets plus a small JSON
 API.
 
-- Live: https://seatreveal.zotaalexers1.workers.dev/
-- Staging (this account): https://seatreveal-staging.zotaalexis1.workers.dev/
+- Live (original account): https://seatreveal.zotaalexers1.workers.dev/ — different Cloudflare account, not deployable with current credentials
+- Live (this account): https://seatreveal.zotaalexis1.workers.dev/ — deployed 2026-12-12 (version b4f6ed2e-6aa5-40ec-9439-0e1f3abd6534), verified 31/31 Playwright + API smoke
+- Staging: https://seatreveal-staging.zotaalexis1.workers.dev/
+- Repo/PR: https://github.com/zotaalexis1-art/seatreveal/pull/1 (branch `monetization` → `master`)
 
 ## Layout
 

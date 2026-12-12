@@ -1,6 +1,6 @@
 {
-  "base": "https://seatreveal-staging.zotaalexis1.workers.dev",
-  "when": "2026-12-12T11:37:44.562Z",
+  "base": "https://seatreveal.zotaalexis1.workers.dev",
+  "when": "2026-12-12T12:36:06.490Z",
   "results": [
     {
       "name": "[phone] page loads with hero",
