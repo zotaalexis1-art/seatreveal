@@ -1,0 +1,19 @@
+{
+  "name": "seatreveal",
+  "compatibility_date": "2026-12-10",
+  "workers_dev": false,
+  "preview_urls": false,
+  "main": "dist/server/index.js",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "memorymap-db",
+      "database_id": "45f202d8-b702-4613-9053-77ae0508d6d4",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "vars": {
+    "PUBLIC_APP_NAME": "SeatReveal",
+    "LEAD_RECIPIENT": ""
+  }
+}

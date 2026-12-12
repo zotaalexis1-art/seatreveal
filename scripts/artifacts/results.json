@@ -1,0 +1,161 @@
+{
+  "base": "https://seatreveal-staging.zotaalexis1.workers.dev",
+  "when": "2026-12-12T11:37:44.562Z",
+  "results": [
+    {
+      "name": "[phone] page loads with hero",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "[phone] no horizontal overflow",
+      "ok": true,
+      "extra": "overflow=0px"
+    },
+    {
+      "name": "[phone] manual submit shows result",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "[phone] map-not-exact label shown",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "[phone] compare shows two cards",
+      "ok": true,
+      "extra": "cards=2"
+    },
+    {
+      "name": "[phone] recommendation rendered",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "[phone] export gated, plans shown, checkout disabled",
+      "ok": true,
+      "extra": "disabled=6"
+    },
+    {
+      "name": "[phone] save works",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "[phone] lead without consent rejected",
+      "ok": true,
+      "extra": "Enter a valid email and tick the consent box."
+    },
+    {
+      "name": "[phone] lead with consent accepted",
+      "ok": true,
+      "extra": "Saved with your consent. Nothing is sent until the owner authorizes delivery."
+    },
+    {
+      "name": "[phone] outbound click beacon sent",
+      "ok": true,
+      "extra": null
+    },
+    {
+      "name": "[phone] bad file type rejected",
+      "ok": true,
+      "extra": "Choose a PNG, JPEG or WebP image under 12 MB."
+    },
+    {
+      "name": "[phone] unreadable image falls back to manual",
+      "ok": true,
+      "extra": "Could not read this image. Enter the details manually."
+    },
+    {
+      "name": "[phone] OCR extracted section/seat",
+      "ok": true,
+      "extra": "section=112 seat=14 status=Review the extracted fields. Enter anything the scan missed."
+    },
+    {
+      "name": "[phone] 4th guest use blocked (429 notice)",
+      "ok": true,
+      "extra": "Sign in with Google to keep going."
+    },
+    {
+      "name": "[desktop] page loads with hero",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "[desktop] no horizontal overflow",
+      "ok": true,
+      "extra": "overflow=0px"
+    },
+    {
+      "name": "[desktop] manual submit shows result",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "[desktop] map-not-exact label shown",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "[desktop] compare shows two cards",
+      "ok": true,
+      "extra": "cards=2"
+    },
+    {
+      "name": "[desktop] recommendation rendered",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "[desktop] export gated, plans shown, checkout disabled",
+      "ok": true,
+      "extra": "disabled=6"
+    },
+    {
+      "name": "[desktop] save works",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "[desktop] lead without consent rejected",
+      "ok": true,
+      "extra": "Enter a valid email and tick the consent box."
+    },
+    {
+      "name": "[desktop] lead with consent accepted",
+      "ok": true,
+      "extra": "Saved with your consent. Nothing is sent until the owner authorizes delivery."
+    },
+    {
+      "name": "[desktop] outbound click beacon sent",
+      "ok": true,
+      "extra": null
+    },
+    {
+      "name": "[desktop] bad file type rejected",
+      "ok": true,
+      "extra": "Choose a PNG, JPEG or WebP image under 12 MB."
+    },
+    {
+      "name": "[desktop] unreadable image falls back to manual",
+      "ok": true,
+      "extra": "Could not read this image. Enter the details manually."
+    },
+    {
+      "name": "[desktop] OCR extracted section/seat",
+      "ok": true,
+      "extra": "section=112 seat=14 status=Review the extracted fields. Enter anything the scan missed."
+    },
+    {
+      "name": "[desktop] 4th guest use blocked (429 notice)",
+      "ok": true,
+      "extra": "Sign in with Google to keep going."
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "extra": ""
+    }
+  ]
+}
