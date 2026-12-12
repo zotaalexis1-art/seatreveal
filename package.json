@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node worker/build.mjs",
+    "test": "node --test test/",
+    "dev": "wrangler dev --local --port 8787",
+    "deploy:staging": "node worker/build.mjs && wrangler deploy --config wrangler.staging.jsonc",
+    "deploy:prod": "node worker/build.mjs && wrangler deploy --config wrangler.jsonc"
+  }
+}
