@@ -90,9 +90,8 @@ async function readJson(request, limit = 64 * 1024) {
 }
 
 // Gate: entitlement feature OR credit debit. Returns {ok, userId, headers} or an error response.
-async function gate(env, request, { feature, costCredits = 0, kind }) {
-  const headers = new Headers();
-  const who = await actor(env, request, headers);
+async function gate(env, request, { feature, costCredits = 0, kind, subject, headers = new Headers() }) {
+  const who = subject || await actor(env, request, headers);
   const entitlements = await listEntitlements(env, who.userId);
   if (hasFeature(entitlements, feature)) return { ok: true, userId: who.userId, headers, via: 'entitlement' };
   if (costCredits > 0) {
@@ -118,7 +117,7 @@ async function handleExport(env, request) {
   const gateResult = await gate(env, request, { feature: 'premium_export', costCredits: EXPORT_COST_CREDITS, kind: 'export' });
   if (!gateResult.ok) return gateResult.response;
   const clean = sanitizeComparison(comparison);
-  const eventId = 'export:' + idempotencyKey;
+  const eventId = JSON.stringify(['export', gateResult.userId, idempotencyKey]);
   await recordUsage(env, { eventId, userId: gateResult.userId, kind: 'export', meta: { via: gateResult.via } });
   const format = body.format === 'json' ? 'json' : 'csv';
   const content = format === 'json' ? JSON.stringify(clean, null, 2) : toCsv(clean);
@@ -129,14 +128,19 @@ async function handleReport(env, request) {
   let body;
   try { body = await readJson(request); } catch (error) { return bad(error.message, error.status || 400); }
   const comparison = body.comparison || body;
-  if (!Array.isArray(comparison.tickets) || !comparison.tickets.length) return bad('comparison.tickets must be a non-empty array', 422);
+  if (!Array.isArray(comparison.tickets) || comparison.tickets.length !== 2) return bad('comparison.tickets must contain two tickets', 422);
+  const errors = comparison.tickets.flatMap(validateTicket);
+  if (errors.length) return bad(errors.join('; '), 422);
   const idempotencyKey = request.headers.get('idempotency-key');
   if (!idempotencyKey || idempotencyKey.length > 120) return bad('Idempotency-Key header is required', 400);
-  const existing = await env.DB.prepare('SELECT content, format FROM reports WHERE idempotency_key = ?').bind(idempotencyKey).first();
   const headers = new Headers();
   const who = await actor(env, request, headers);
+  const reportKey = JSON.stringify([who.userId, idempotencyKey]);
+  const findReport = () => env.DB.prepare('SELECT content, format FROM reports WHERE user_id = ? AND idempotency_key IN (?, ?) ORDER BY (idempotency_key = ?) DESC LIMIT 1')
+    .bind(who.userId, reportKey, idempotencyKey, reportKey).first();
+  const existing = await findReport();
   if (existing) return json({ format: existing.format, content: existing.content, duplicate: true }, 200, headers);
-  const gateResult = await gate(env, request, { feature: 'reports', costCredits: EXPORT_COST_CREDITS, kind: 'report' });
+  const gateResult = await gate(env, request, { feature: 'reports', costCredits: EXPORT_COST_CREDITS, kind: 'report', subject: who, headers });
   if (!gateResult.ok) return gateResult.response;
   const clean = sanitizeComparison(comparison);
   const rec = recommend(clean.tickets[0], clean.tickets[1], clean.priority || 'balanced');
@@ -157,9 +161,13 @@ async function handleReport(env, request) {
     'Note: a venue seating map is not the exact seat view. Confirm evidence on the original listing before buying.'
   ];
   const content = lines.join('\n');
-  await env.DB.prepare('INSERT INTO reports (idempotency_key, user_id, format, content) VALUES (?, ?, ?, ?)')
-    .bind(idempotencyKey, gateResult.userId, 'txt', content).run();
-  await recordUsage(env, { eventId: 'report:' + idempotencyKey, userId: gateResult.userId, kind: 'report', meta: { via: gateResult.via } });
+  const saved = await env.DB.prepare('INSERT INTO reports (idempotency_key, user_id, format, content) VALUES (?, ?, ?, ?) ON CONFLICT(idempotency_key) DO NOTHING')
+    .bind(reportKey, gateResult.userId, 'txt', content).run();
+  if (!saved.meta.changes) {
+    const stored = await findReport();
+    return json({ format: stored.format, content: stored.content, duplicate: true }, 200, headers);
+  }
+  await recordUsage(env, { eventId: 'report:' + reportKey, userId: gateResult.userId, kind: 'report', meta: { via: gateResult.via } });
   return json({ format: 'txt', content }, 201, gateResult.headers);
 }
 
