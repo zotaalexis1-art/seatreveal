@@ -2,6 +2,37 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeD1, env } from './helpers.mjs';
 import { moveCredits, getCredits, recordUsage, countUsage, grantEntitlement, listEntitlements, setEntitlementStatus, hasFeature, createLead } from '../worker/db.mjs';
+import { apiRoutes } from '../worker/api.mjs';
+
+test('each account can retry credit movements independently without changing its balance twice', async () => {
+  const fixture = env(fakeD1());
+  for (const userId of ['account-a', 'account-b']) {
+    const grant = await moveCredits(fixture, { userId, delta: 2, reason: 'fixture', idempotencyKey: 'grant' });
+    assert.equal(grant.balance, 2);
+    const request = { userId, delta: -1, reason: 'report', idempotencyKey: 'export' };
+    const results = await Promise.all([moveCredits(fixture, request), moveCredits(fixture, request)]);
+    assert.deepEqual(results.map(result => result.duplicate).sort(), [false, true]);
+    assert.equal(await getCredits(fixture, userId), 1);
+  }
+});
+
+test('a report replay remains private to its original browser identity', async () => {
+  const fixture = env(fakeD1());
+  const guest = crypto.randomUUID();
+  await moveCredits(fixture, { userId: 'guest:' + guest, delta: 1, reason: 'fixture', idempotencyKey: 'credit' });
+  const request = id => new Request('https://fixture.example/api/report', {
+    method: 'POST',
+    headers: { Cookie: '__Host-studio_guest=' + id, 'Idempotency-Key': 'saved-report' },
+    body: JSON.stringify({ tickets: [{ venue: 'Fixture Hall', section: '101' }, { venue: 'Fixture Hall', section: '102' }] }),
+  });
+  const report = await apiRoutes(request(guest), fixture);
+  assert.equal(report.status, 201);
+  const replay = await apiRoutes(request(guest), fixture);
+  assert.equal(replay.status, 200);
+  assert.equal((await replay.json()).content, (await report.json()).content);
+  assert.equal(await getCredits(fixture, 'guest:' + guest), 0);
+  assert.equal((await apiRoutes(request(crypto.randomUUID()), fixture)).status, 402);
+});
 
 test('credit grant then atomic debit', async () => {
   const db = fakeD1();

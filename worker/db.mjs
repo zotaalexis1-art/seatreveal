@@ -46,25 +46,27 @@ export async function getCredits(env, userId) {
 // retries safe. Returns {ok, balance} | {error: 'duplicate'|'insufficient'}.
 export async function moveCredits(env, { userId, delta, reason, idempotencyKey }) {
   if (!idempotencyKey || typeof delta !== 'number' || delta === 0) return { ok: false, error: 'invalid' };
-  const existing = await env.DB.prepare('SELECT balance_after FROM credit_ledger WHERE idempotency_key = ?').bind(idempotencyKey).first();
-  if (existing) return { ok: true, duplicate: true, balance: existing.balance_after };
-  if (delta < 0) {
-    const result = await env.DB.prepare('UPDATE credits SET balance = balance + ? WHERE user_id = ? AND balance >= ?')
-      .bind(delta, userId, -delta).run();
-    if (!result.meta.changes) {
-      // Either the row is missing or the balance is too low: record nothing, fail cleanly.
-      const row = await env.DB.prepare('SELECT balance FROM credits WHERE user_id = ?').bind(userId).first();
-      if (!row) return { ok: false, error: 'insufficient' };
-      return { ok: false, error: 'insufficient' };
-    }
-  } else {
-    await env.DB.prepare('INSERT INTO credits (user_id, balance) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET balance = balance + ?')
-      .bind(userId, delta, delta).run();
-  }
-  const row = await env.DB.prepare('SELECT balance FROM credits WHERE user_id = ?').bind(userId).first();
-  await env.DB.prepare('INSERT INTO credit_ledger (idempotency_key, user_id, delta, reason, balance_after) VALUES (?, ?, ?, ?, ?)')
-    .bind(idempotencyKey, userId, delta, reason, row?.balance ?? 0).run();
-  return { ok: true, duplicate: false, balance: row?.balance ?? 0 };
+  const scopedKey = JSON.stringify([userId, reason, idempotencyKey]);
+  const match = 'user_id = ? AND reason = ? AND idempotency_key IN (?, ?)';
+  const fresh = 'NOT EXISTS (SELECT 1 FROM credit_ledger WHERE ' + match + ')';
+  const keys = [userId, reason, scopedKey, idempotencyKey];
+  const update = delta < 0
+    ? env.DB.prepare('UPDATE credits SET balance = balance + ? WHERE user_id = ? AND balance >= ? AND ' + fresh)
+        .bind(delta, userId, -delta, ...keys)
+    : env.DB.prepare('INSERT INTO credits (user_id, balance) SELECT ?, ? WHERE ' + fresh +
+        ' ON CONFLICT(user_id) DO UPDATE SET balance = balance + excluded.balance')
+        .bind(userId, delta, ...keys);
+  const [movement, , ledger] = await env.DB.batch([
+    update,
+    env.DB.prepare('INSERT INTO credit_ledger (idempotency_key, user_id, delta, reason, balance_after) ' +
+      'SELECT ?, user_id, ?, ?, balance FROM credits WHERE user_id = ? AND changes() = 1')
+      .bind(scopedKey, delta, reason, userId),
+    env.DB.prepare('SELECT balance_after FROM credit_ledger WHERE ' + match + ' ORDER BY (idempotency_key = ?) DESC LIMIT 1')
+      .bind(...keys, scopedKey),
+  ]);
+  const row = ledger.results[0];
+  if (!row) return { ok: false, error: 'insufficient' };
+  return { ok: true, duplicate: movement.meta.changes === 0, balance: row.balance_after };
 }
 
 // Deduplicated usage metering. eventId is the primary key: duplicate deliveries
